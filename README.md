@@ -1,8 +1,10 @@
 # PinShift
 
-Personal debug build for Android 8 or newer. No account or API keys required.
+PinShift lets you test a location-aware Android app from your desk. Drop a pin to see what the app shows in another city, or play a walking, cycling, or driving route and watch how it responds as you move. Save places and loop a route to repeat the same test after a change.
 
-1. Build the debug APK using the instructions below. Transfer PinShift-debug.apk to your phone and open it to install. If prompted, allow installation from your file manager for this install.
+## Try your first route
+
+1. [Download the PinShift debug APK](https://github.com/AYUSHOPBOLTE001/Location_emu/releases/latest/download/PinShift-debug.apk) on a device running Android 8 or newer and open it to install. You can also build it from source below. Testing so far has been on an emulator.
 2. Enable Developer options by tapping Build number seven times under About phone (sometimes under Software information).
 3. Turn on device Location. Under Developer options → Select mock location app choose PinShift. Allow notifications for the Stop shortcut.
 4. Choose Fixed for one pin or Walk, Cycle or Drive for a route. Tap A to search or tap the map. Choosing A activates B. Select B the same way. Drag pins to adjust them, or use the swap arrows to reverse the route. Tap the star on either field to name a place. Tap Places to reuse it.
@@ -33,4 +35,4 @@ Saved places, recent selections, search cache and last route stay in app storage
 
 Use JDK 21, Android SDK 36 and an ANDROID_HOME pointing at the SDK. Run gradlew.bat testDebugUnitTest assembleDebug. Output is build/outputs/apk/debug/PinShift-debug.apk. Updates require the same signing key. Only the emulator has been tested.
 
-
+Tried PinShift on a phone? [Share how it worked](https://github.com/AYUSHOPBOLTE001/Location_emu/issues) and include your device model, Android version, and the route mode you used.
