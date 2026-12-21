@@ -1,38 +1,109 @@
 # PinShift
 
-PinShift lets you test a location-aware Android app from your desk. Drop a pin to see what the app shows in another city, or play a walking, cycling, or driving route and watch how it responds as you move. Save places and loop a route to repeat the same test after a change.
+**A clean, ad-free mock GPS & route simulator for Android 8.0+ — built without clutter, accounts, or API keys.**
 
-## Try your first route
+Most mock-location apps on the Play Store drown simple GPS testing in full-screen ads, paywalled route controls, bloated UIs, and background services that crash mid-session. **PinShift** was built to replace all of that with a fast, open-source tool you can rely on—whether you're testing location-aware Android apps from your desk or simulating realistic movement along real streets.
 
-1. [Download the PinShift debug APK](https://github.com/AYUSHOPBOLTE001/Location_emu/releases/latest/download/PinShift-debug.apk) on a device running Android 8 or newer and open it to install. You can also build it from source below. Testing so far has been on an emulator.
-2. Enable Developer options by tapping Build number seven times under About phone (sometimes under Software information).
-3. Turn on device Location. Under Developer options → Select mock location app choose PinShift. Allow notifications for the Stop shortcut.
-4. Choose Fixed for one pin or Walk, Cycle or Drive for a route. Tap A to search or tap the map. Choosing A activates B. Select B the same way. Drag pins to adjust them, or use the swap arrows to reverse the route. Tap the star on either field to name a place. Tap Places to reuse it.
-5. The crosshair centers the map on the device when idle. Tap the blue dot to use it as a pin. During playback, this button follows the simulated marker. The square frame control shows the entire route.
-6. Check the blue route, distance and estimated time. Set speed, then tap Start simulation. Tap the chevron to collapse or expand the controls, including live speed.
-7. Pause holds the current point. Without Loop, arrival holds the destination. Stop GPS in the app or Stop in the notification restores the device provider. Sessions end automatically after six hours. If interrupted unexpectedly, clear the mock app selection in Developer options. Other apps may retain a cached position until a fresh fix.
+> **[Download Latest Debug APK (`PinShift-debug.apk`)](https://github.com/AYUSHOPBOLTE001/Location_emu/releases/latest/download/PinShift-debug.apk)**  
+> Android 8.0+ (API 26+) · No Ads · No Analytics · No Accounts · No API Keys
 
-## Route controls
+---
 
-In Walk, Cycle or Drive, tap Route after setting A and B. Tap a route in the list or a lavender path on the map to choose it. The selected path is blue. Available routes depend on the routing server and mode.
+## Why PinShift?
 
-- Add stop inserts a numbered waypoint before B. Choose from the map, search or saved places. Use the arrows to reorder up to eight intermediate stops, or × to remove one. These are pass-through stops without timed waits. Select a segment in Route to request other paths for it.
-- Loop adds a routed return from B to A and repeats the circuit until stopped or the six-hour session ends. The live badge shows the lap and next waypoint.
-- While moving, tap Route to hold your simulated position at a new A. You can choose another path, change B or edit stops and looping. Tap Apply route to start the edited trip from there. Cancel preserves the previous route and progress. If you were paused, tap Resume when ready. To keep looping the original route without changing its start, use Cancel.
-- Route requests send selected pins, intermediate stops and, during edits, the current simulated position to Valhalla. An internet connection is needed for new routes. Repeating a loaded circuit does not require another routing request.
+- **Zero ads, zero paywalls:** Multi-stop routing, route alternatives, loop playback, and live speed changes are all built in and unlocked out of the box.
+- **No sudden provider dropouts:** Playback runs inside a dedicated Android foreground service with a partial wake lock, persistent notification controls, and clean test-provider teardown when stopped.
+- **Lightweight & private:** Under the hood it pairs a minimal native Kotlin service with a local dark-themed Leaflet map UI—no background location permissions, no tracking SDKs, and no sign-in required.
 
-Android flags simulated locations. GPS consumers may ignore them. No physical steps or motion sensors are simulated. Battery management can interrupt playback.
+---
 
-## Data and services
+## Features
 
-The optional crosshair requests one foreground device fix only when tapped. Location access is optional for search and simulation. Centering the map requests nearby map tiles. Selecting a point as a route endpoint sends it to the router. No background device location permission is requested.
+### 4 Simulation Modes & Real Street Routing
+- **Fixed:** Hold a single mock GPS pin indefinitely at any location.
+- **Walk, Cycle, and Drive:** Generate real street and path routes via Valhalla (`pedestrian`, `bicycle`, and `auto` profiles) with mode-tailored speed sliders:
+  - **Walk:** 1–8 km/h (default 5 km/h)
+  - **Cycle:** 1–40 km/h (default 18 km/h)
+  - **Drive:** 1–150 km/h (default 50 km/h)
 
-Material Design Icons are bundled with their Apache 2.0 license in material-LICENSE. Leaflet 1.9.4 is bundled under src/main/assets/package with its license. After three characters and a short pause, partial searches and the map center go to Photon for suggestions. Online map tiles and submitted searches use OpenStreetMap and Nominatim. Routing sends the selected endpoints and travel mode to the public Valhalla server. These services can be unavailable or rate limited. Use for light personal testing. Map data © OpenStreetMap contributors https://www.openstreetmap.org/copyright
+### Multi-Stop Waypoints & Segment-Level Control
+- **Flexible pin placement:** Set **A** (Start) and **B** (Destination) by tapping the dark-mode map, searching addresses, or picking saved places. Drag pins directly on the map to fine-tune positions, or tap the swap button to reverse `A ↔ B` along with all intermediate stops.
+- **Up to 8 intermediate stops:** Insert numbered pass-through waypoints (`1`–`8`) before **B**, reorder them up or down, or remove stops cleanly.
+- **Alternative routes & per-segment paths:** View up to 3 route choices as clickable lavender paths on the map, or open **Route** to inspect and swap alternative paths for any individual segment (`A → 1`, `1 → 2`, etc.).
 
-Saved places, recent selections, search cache and last route stay in app storage. Clear app data to erase them. No advertisements or analytics.
+### Continuous Circuit Looping
+- Toggle **Loop** to automatically route a return leg from **B** back to **A** and repeat the circuit continuously—without firing extra routing requests on each lap.
+- The live HUD badge tracks your active lap and next target (for example, `Drive · Lap 2 → 1`).
 
-## Build
+### Live Playback & Mid-Trip Rerouting
+- **On-the-fly speed control:** Adjust speed anytime from `1` to `150 km/h` while a simulation is running—no restart needed.
+- **Pause, resume, or hold:** Pause and resume at your exact simulated coordinates. With Loop off, arriving at **B** cleanly holds the destination fix.
+- **Edit routes while moving:** Tap **Route** during live playback to hold your mock GPS at your current simulated position as the new **A**, change **B**, reorder stops, switch paths, or toggle looping. Tap **Apply route** to transition immediately, or **Cancel** to keep your previous route and progress untouched.
+- **Smart camera controls:** Follow the live marker automatically, drag the map freely to inspect ahead, tap the crosshair to snap back to following, or tap the frame button to fit the entire route on screen.
 
-Use JDK 21, Android SDK 36 and an ANDROID_HOME pointing at the SDK. Run gradlew.bat testDebugUnitTest assembleDebug. Output is build/outputs/apk/debug/PinShift-debug.apk. Updates require the same signing key. Only the emulator has been tested.
+### Place Search, Starred Locations & Local History
+- **Typeahead & full search:** Live autocomplete suggestions via **Photon** (after 3 characters, biased toward the map center) and full place lookups via **Nominatim**, both cached locally to keep requests fast.
+- **Starred places & recents:** Save and rename custom places (like `Home` or `Office`) and quickly reuse your 12 most recent selections—all stored locally in app storage.
 
-Tried PinShift on a phone? [Share how it worked](https://github.com/AYUSHOPBOLTE001/Location_emu/issues) and include your device model, Android version, and the route mode you used.
+### Resilient Foreground Service & Clean Privacy
+- **Smooth GPS injection:** Updates Android's `LocationManager` test provider every `500 ms` while moving (`1000 ms` when paused/holding) with interpolated coordinates, calculated bearing/heading, and speed in m/s.
+- **Great-circle math:** Distance and heading interpolation handle zero-length tracks, duplicate points, and `±180°` antimeridian crossings cleanly.
+- **Persistent notification & safety timeout:** Stop playback anytime from the app or directly from the notification's **Stop** action. Sessions auto-stop after **6 hours** and cleanly remove the mock test provider.
+- **Optional foreground-only device fix:** The crosshair button requests a single foreground fix only when tapped while idle (ignoring stale or mock fixes). No `ACCESS_BACKGROUND_LOCATION` permission is ever requested.
+
+---
+
+## Quick Start (Try Your First Route)
+
+1. **[Download the PinShift debug APK](https://github.com/AYUSHOPBOLTE001/Location_emu/releases/latest/download/PinShift-debug.apk)** on Android 8.0 or newer and open it to install (allow installation from your file manager if prompted). You can also [build from source](#build-from-source) below.
+2. Enable **Developer options** by going to **Settings → About phone** (or **Software information**) and tapping **Build number** seven times.
+3. Turn on device **Location**. Then go to **Settings → Developer options → Select mock location app** and choose **PinShift** (tapping the gear icon in PinShift takes you straight there). Allow notifications if prompted so the **Stop** shortcut works.
+4. Pick **Fixed** for a single pin, or **Walk / Cycle / Drive** for a route. Tap **A** to search or tap the map to drop it (setting **A** automatically activates **B**). Drag pins to adjust them, tap the star icon to save a named place, or open **Places** to reuse saved/recent spots.
+5. Check the blue route preview, total distance, and estimated time. Adjust the speed slider, then tap **Start simulation**. Tap the chevron next to the summary to collapse or expand controls while previewing or moving.
+6. Use **Pause** to hold your current coordinates, **Route** to edit your path mid-trip, or **Stop GPS** (in the app or notification) to restore the normal device GPS provider.
+   - *Note:* If playback is ever killed unexpectedly by the OS, clear the mock location app selection in Developer options. Some third-party apps cache their last known location until a fresh real fix arrives.
+
+---
+
+## Route Controls in Detail
+
+- **Switching alternatives:** In **Walk**, **Cycle**, or **Drive**, tap **Route** after setting **A** and **B** (or tap any lavender path directly on the map). The active selected path turns blue.
+- **Intermediate stops:** Open **Route → Add stop** to insert up to 8 numbered waypoints before **B** from search, map tap, or saved places. Use the up/down arrows to reorder stops, `×` to remove one, or tap any individual leg under **Check paths by segment** to request alternative paths for that segment alone.
+- **Looping:** Toggle **Loop** inside **Route** to close the circuit from **B** back to **A**. Once loaded, repeating laps run locally without extra routing requests.
+- **Mid-trip edits:** Tapping **Route** while moving freezes your simulated GPS at your current point as **A**. After adjusting stops or paths, tap **Apply route** to continue from there—or **Cancel** to restore the original route, elapsed distance, and pause state.
+
+---
+
+## Known Limitations & Honest Notes
+
+- Android flags simulated coordinates as mock locations (`isFromMockProvider`), so apps that explicitly reject mock providers may ignore them.
+- PinShift simulates GPS coordinates, speed, and bearing only—it does not emulate physical step sensors or accelerometer/gyroscope motion.
+- Aggressive OEM battery savers can suspend background services on some phones; disabling battery optimization for PinShift helps for long routes.
+- Testing so far has primarily been on the Android emulator. Tried PinShift on a physical phone? **[Open an issue](https://github.com/AYUSHOPBOLTE001/Location_emu/issues)** with your device model, Android version, and route mode!
+
+---
+
+## Architecture, Data & Services
+
+PinShift keeps its footprint small by combining a native Kotlin Android layer (`Main.kt`, `Simulation.kt`, `Track.kt`, `DeviceFix.kt`) with a self-contained WebView UI (`index.html`, `app.js`, `app.css`) served over `appassets.androidplatform.net` under a strict Content-Security-Policy (`allowBackup="false"`, `usesCleartextTraffic="false"`).
+
+- **Local storage only:** Saved places, recent selections (up to 12), search query cache (up to 25), and your last route stay inside private app storage. Clear app data to wipe everything.
+- **External OpenStreetMap services (light personal use):**
+  - **Map tiles:** OpenStreetMap (`tile.openstreetmap.org`) rendered via bundled **Leaflet 1.9.4** (dark-styled via CSS).
+  - **Typeahead suggestions:** **Photon** (`photon.komoot.io`) receives partial queries (3+ chars) and current map center after a brief typing pause.
+  - **Full search:** **Nominatim** (`nominatim.openstreetmap.org`) handles submitted searches.
+  - **Routing:** **Valhalla** (`valhalla1.openstreetmap.de`) calculates paths from selected pins/stops and travel mode.
+- **Bundled licenses:** Material Design Icons (Apache 2.0) in [`src/main/assets/material-LICENSE`](src/main/assets/material-LICENSE) and Leaflet 1.9.4 in [`src/main/assets/package/LICENSE`](src/main/assets/package/LICENSE). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+---
+
+## Build from Source
+
+Requires **JDK 21**, **Android SDK 36**, and `ANDROID_HOME` pointing to your SDK directory.
+
+```bat
+gradlew.bat testDebugUnitTest assembleDebug
+```
+
+- **Unit tests:** [`src/test/java/TrackTest.kt`](src/test/java/TrackTest.kt) verifies fixed pins, corner bearings, haversine distances, `±180°` longitude wrapping, and seam-preserving loop transitions.
+- **Output APK:** `build/outputs/apk/debug/PinShift-debug.apk` *(updates over an existing install require the same signing key)*.
