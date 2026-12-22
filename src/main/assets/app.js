@@ -1,5 +1,5 @@
-async function getJSON(url){
- const res=await fetch(url,typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(15000)}:{})
+async function getJSON(url,timeout=15000){
+ const res=await fetch(url,typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(timeout)}:{})
  if(!res.ok)throw Error(res.status)
  return res.json()
 }
@@ -191,8 +191,16 @@ function summary(){
   routeTools()
   $('speedText').textContent=$('speed').value+' km/h'
   $('summary').textContent=running?(mode?'Speed · '+$('speedText').textContent:'Holding this location'):
-    routeState || (path.length?(mode?distance(meters)+'  ·  '+duration(meters,+$('speed').value):'Ready · Fixed location'):
+    routeState || (path.length?(mode?distance(meters)+'  ·  '+routeTime(meters,+$('speed').value,preferences().waits.reduce((a,b)=>a+b,0)):'Ready · Fixed location'):
     (mode?'Set '+(slot?'B · Destination':'A · Start')+' on map':'Search or tap the map'))
+  const detail=$('breakdown')
+  detail.hidden=running||!mode||!path.length
+  if(!detail.hidden){
+    const wait=preferences().waits.reduce((a,b)=>a+b,0)
+    const travel=routeTime(meters,+$('speed').value,0)
+    detail.textContent=(loop?'Lap · ':'')+travel+' '+['','walk','cycle','drive'][mode]+
+      (wait?' + '+(wait<60?wait+' sec':Math.ceil(wait/60)+' min')+' wait':'')
+  }
   $('start').disabled=!path.length&&!retry
 }
 $('speed').oninput=()=>{
@@ -222,6 +230,7 @@ function place(p,i,focus=false){
   const seq=[proposed[0],...proposed.slice(2),proposed[1]]
   if(mode&&(same(proposed[0],proposed[1])||seq.some((point,k)=>k&&same(point,seq[k-1]))))
     return notify('Choose different places for adjacent stops and endpoints.')
+  if(i>=2)proposed[i]={...p,wait:points[i]?.wait||0}
   points=proposed
   write('recent',[p,...read('recent').filter(x=>!same(x,p))].slice(0,12))
   slot=!mode?0:!points[0]?0:!points[1]||i>=2?1:i
@@ -237,7 +246,7 @@ $('swap').onclick=()=>{
   slot=1
   planRoute()
 }
-$('reset').onclick=()=>{points=[];slot=0;loop=false;fold(false);planRoute()}
+$('reset').onclick=()=>{points=[];slot=0;loop=false;limit=waitA=waitB=0;fold(false);planRoute()}
 // Storage keeps the two endpoint slots stable. Playback uses travel order.
 let loop=false, choices=[], selected=0, ends=[], rerouting=false, submitting=false
 let legs=[], selectingLeg=0, optionsRequest=0
@@ -246,7 +255,7 @@ const code=i=>i<2?'AB'[i]:String(i-1)
 const viaCount=()=>Math.max(0,points.length-2)
 function routeTools(){
   $('routes').hidden=!mode||running
-  $('routes').textContent=viaCount()?'Route · '+viaCount():'Route'
+  $('routes').replaceChildren(icon('route'),'Route')
   $('liveRoute').hidden=!running||!mode
   $('cancelEdit').hidden=!rerouting
   $('places').hidden=$('setup').hidden=rerouting
@@ -296,7 +305,20 @@ async function requestRoutes(stops){
   const req={locations:stops.map(p=>({lat:p.xy[0],lon:p.xy[1],type:'break'})),
     costing:modes[mode][1],shape_format:'polyline6',directions_type:'none'}
   if(stops.length===2)req.alternates=2
-  const data=await getJSON('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(req)))
+  let data
+  try{
+    data=await getJSON('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(req)),5500)
+  }catch{
+    const profile={auto:'car',pedestrian:'foot',bicycle:'bike'}[req.costing]
+    const coords=stops.map(p=>p.xy[1]+','+p.xy[0]).join(';')
+    const url='https://routing.openstreetmap.de/routed-'+profile+'/route/v1/driving/'+coords
+    const reply=await getJSON(url+'?overview=false&steps=true&geometries=geojson&alternatives='+(stops.length===2))
+    return reply.routes.map(route=>route.legs.map(leg=>{
+      const shape=leg.steps.flatMap(step=>decode(step.geometry))
+      if(!leg.distance||shape.length<2)throw Error()
+      return shape
+    }))
+  }
   return [data,...(data.alternates||[])].map(result=>{
     if(result.trip.legs.length!==stops.length-1)throw Error()
     return result.trip.legs.map(leg=>{
@@ -386,6 +408,7 @@ function routeSheet(){
   if(!mode||running)return
   showSheet(rerouting?'Change route':'Route options')
   $('title').dataset.route='yes'
+  $('doneRoute').hidden=false
   if(rerouting)list.append(element('p','GPS held at A. Apply to continue or cancel to keep the original route.','tripInfo'))
   const complete=!!points[0]&&!!points[1]
   for(const i of [0,...points.slice(2).map((_,n)=>n+2),1]){
@@ -421,16 +444,18 @@ function routeSheet(){
   toggle.append(loop?'Loop on':'Loop off')
   actions.append(add,toggle)
   list.append(actions)
-  if(loop)list.append(element('p','After B, follow the return route to A and repeat.','tripInfo'))
+  settingsRows()
+  if(loop)list.append(element('p',limit?'After B, return to A. The final lap ends at A.':'Repeat A → B → A until stopped or the 6-hour limit.','tripInfo'))
   if(!complete)list.append(element('p','Choose A and B first, then add intermediate stops.','tripInfo'))
   if(routeState)list.append(element('p',routeState,'tripInfo'))
+  if(path.length&&!choices.length&&complete)item('refresh','Find other routes','Refresh from the routing service',()=>{planRoute();routeSheet()})
   if(choices.length){
     const codes=['A',...points.slice(2).map((_,n)=>String(n+1)),'B',...(loop?['A']:[])]
     const legName=i=>codes[i]+' → '+codes[i+1]
     if(choices.length>1){
       list.append(element('h3',legs.length>1?'Via '+legName(selectingLeg)+' · total trip':'Choose a route'))
       choices.forEach((c,n)=>{
-        const row=item(n===selected?'done':'route','Route '+(n+1),distance(c.length)+' · '+duration(c.length,+$('speed').value),()=>{
+        const row=item(n===selected?'done':'route','Route '+(n+1),distance(c.length)+' · '+routeTime(c.length,+$('speed').value,preferences().waits.reduce((a,b)=>a+b,0)),()=>{
           closeSheet();selectRoute(n)
         })
         if(n===selected)row.classList.add('choice')
@@ -443,9 +468,7 @@ function routeSheet(){
       legs.forEach((_,i)=>item('route',legName(i),null,()=>inspectLeg(i)))
     }
   }
-  const done=control('map','View map',()=>{closeSheet();fit()},'view')
-  done.append('View map')
-  list.append(done)
+  $('doneRoute').onclick=()=>{closeSheet();fit()}
 }
 $('routes').onclick=$('routeKey').onclick=routeSheet
 
@@ -465,6 +488,7 @@ function closeSheet(){
   document.activeElement?.blur()
 }
 function handleBack(){
+  if(sheet.open&&list.querySelector('.slots')){routeSheet();return true}
   if(!sheet.open){
     if(!rerouting)return false
     $('cancelEdit').click()
@@ -478,6 +502,7 @@ sheet.oncancel=cancelSearch
 function showSheet(title,form){
   cancelSearch()
   $('target')?.remove()
+  $('doneRoute').hidden=true
   $('title').dataset.route='no'
   $('title').textContent=title
   list.replaceChildren()
@@ -639,8 +664,26 @@ $('lookup').onsubmit=async e=>{
     if(searchId===id)list.replaceChildren(element('p','Search unavailable. Check your connection or choose on the map.'))
   }
 }
+function applyTheme(){
+  const pref=localStorage.getItem('theme')||'dark'
+  const light=pref==='light'||(pref==='system'&&!phone.systemDark())
+  document.documentElement.classList.toggle('light',light)
+  document.querySelectorAll('[data-theme]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.theme===pref))
+  phone.bars(light)
+}
+applyTheme()
 $('setup').onclick=()=>{
-  showSheet('PinShift')
+  showSheet('Settings')
+  list.append(element('h3','Appearance'))
+  const themes=element('div','','themes')
+  for(const [key,title] of [['dark','Dark'],['light','Light'],['system','Follow system']]){
+    const btn=element('button',title)
+    btn.dataset.theme=key
+    btn.onclick=()=>{localStorage.setItem('theme',key);applyTheme()}
+    themes.append(btn)
+  }
+  list.append(themes,element('h3','GPS setup'))
+  applyTheme()
   item('settings','Developer options','Select mock location app → PinShift',()=>phone.settings())
   list.append(element('p','Turn on Location. Select Fixed for one pin, or a travel mode to set A and B. Tap a field to search or tap the map. Drag a pin to adjust it.'))
   list.append(element('p','Tap the crosshair to center on your device before starting. Tap the blue dot to use that position. Only this feature needs location access.'))
@@ -656,7 +699,7 @@ function editFromHere(s){
   const old=read('plan')
   const remaining=old.points.slice(2).filter((_,i)=>old.ends[i]>s.meters+1)
   const returning=old.loop&&s.meters>=old.ends[old.points.length-2]
-  const destination=returning?old.points[0]:s.meters>=s.length?null:old.points[1]
+  const destination=s.done||s.meters>=s.length?null:returning?old.points[0]:old.points[1]
   running=false
   rerouting=true
   marker.remove()
@@ -681,13 +724,13 @@ function editFailed(){
   notify('Could not apply this route. Retry or cancel.')
 }
 function currentPlan(){
-  return {mode,points:activePoints(),path,ends,loop:!!mode&&loop}
+  return {...preferences(),mode,points:activePoints(),path,ends,loop:!!mode&&loop}
 }
 $('start').onclick=()=>{
   if(running||submitting)return
   if(!path.length)return planRoute()
   try{
-    const spec=JSON.stringify({path,speed:mode?+$('speed').value:0,loop:!!mode&&loop})
+    const spec=JSON.stringify({...preferences(),ends,path,speed:mode?+$('speed').value:0,loop:!!mode&&loop})
     if(spec.length>4000000)throw Error()
     if(rerouting){
       submitting=true
@@ -721,6 +764,10 @@ function switchView(live,s){
     points=plan.points
     path=plan.path
     loop=!!plan.loop
+    limit=plan.limit||0
+    waitA=plan.waitA||0
+    waitB=plan.waitB||0
+    traffic=plan.traffic||0
     ends=plan.ends||[]
     meters=s.length
     routeState=''
@@ -739,9 +786,30 @@ function switchView(live,s){
   }else{
     marker?.remove()
     if(sheet.open)closeSheet()
+    ++generation
+    clearTimeout(routing)
+    const previous=read('plan')
+    mode=previous.mode
+    points=previous.points
+    path=previous.path
+    loop=!!previous.loop
+    ends=previous.ends||[]
+    meters=ends[ends.length-1]||0
+    limit=previous.limit||0
+    waitA=previous.waitA||0
+    waitB=previous.waitB||0
+    traffic=previous.traffic||0
+    retry=false
+    routeState=''
+    choices=[]
+    legs=[]
     slot=mode?1:0
+    $('start').replaceChildren(icon('play_arrow'),'Start simulation')
+    fields()
+    draw()
     fold(false)
-    planRoute()
+    summary()
+    fit()
     notify('Simulation stopped')
   }
 }
@@ -763,17 +831,21 @@ function syncState(s){
   const left=Math.max(0,s.length-s.meters)
   $('state').textContent=mode&&!left?'Arrived':s.paused?'Paused':'Live'
   $('pause').hidden=!left
+  waitingUI(s)
   if(!mode)return
+  $('state').textContent=s.paused?'Paused':s.done?'Arrived':s.wait?'Waiting':s.signal?'Traffic':'Live'
+  $('pause').hidden=s.done
   const next=ends.findIndex(m=>m>s.meters)
+  const upcoming=next<0?points[0]:next<viaCount()?points[next+2]:next===viaCount()?points[1]:points[0]
+  const destination=next<0||next>viaCount()?'A':next===viaCount()?'B':'Stop '+(next+1)
+  $('next').textContent=upcoming?destination+' · '+titleFor(upcoming):'Start'
   const target=next<0?'':next<viaCount()?String(next+1):next===viaCount()?'B':'A'
-  $('modeName').textContent=modes[mode][0]+(loop?' · Lap '+(s.laps+1):'')+(target?' → '+target:'')
+  $('modeName').textContent=modes[mode][0]+(loop?' · Lap '+(s.laps+1)+(limit?' of '+limit:''):'')+(target&&!s.wait&&!s.done?' → '+target:'')
   $('distance').textContent=distance(s.meters)+' / '+distance(s.length)
-  $('eta').textContent=left?duration(left,s.speed)+(loop?' to A':' left'):'Holding at B'
+  $('eta').textContent=s.done?(loop?'Holding at A':'Holding at B'):routeTime(left,s.speed,s.remainingWait)+(loop?' to A':' left')
   $('progress').value=s.length?s.meters/s.length:1
   if($('pause').textContent!==(s.paused?'Resume':'Pause'))
     $('pause').replaceChildren(icon(s.paused?'play_arrow':'pause'),s.paused?'Resume':'Pause')
 }
 modeUI()
 planRoute()
-
-

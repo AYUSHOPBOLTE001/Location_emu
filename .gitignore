@@ -8,3 +8,14 @@ emu.*
 pin.png
 check.png
 .idea/
+
+# Local release and design work
+/PinShift-v*/
+/Theme-review/
+/*.png
+*.aab
+*.jks
+*.keystore
+*.log
+*.iml
+keystore.properties

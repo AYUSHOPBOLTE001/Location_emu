@@ -20,7 +20,17 @@ class Simulation : Service() {
     var meters = 0.0
     var paused = false
     private var loop = false
-    private var laps = 0L
+    private lateinit var trip: Journey
+    private lateinit var notice: Notification.Builder
+    private var previousText = ""
+    private var labels = emptyList<String>()
+    private val held get() = paused || editing
+    fun skipWait() {
+        if (trip.wait > 0) {
+            trip.skip()
+            last = SystemClock.elapsedRealtime()
+        }
+    }
     var editing = false
         private set
     private var last = 0L
@@ -40,10 +50,11 @@ class Simulation : Service() {
             manager.createNotificationChannel(NotificationChannel("play","Simulation",NotificationManager.IMPORTANCE_LOW))
             val stop = PendingIntent.getService(this,1,Intent(this,Simulation::class.java).setAction("stop"),PendingIntent.FLAG_IMMUTABLE)
             val open = PendingIntent.getActivity(this,2,Intent(this,Main::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE)
-            startForeground(1,Notification.Builder(this,"play").setSmallIcon(R.drawable.status)
+            notice = Notification.Builder(this,"play").setSmallIcon(R.drawable.status)
                 .apply { if(Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
                 .setColor(0xff006853.toInt()).setContentTitle("PinShift · Mock GPS active").setContentText("Tap to view simulation")
-                .setContentIntent(open).setOngoing(true).addAction(android.R.drawable.ic_delete,"Stop",stop).build())
+                .setContentIntent(open).setOngoing(true).addAction(android.R.drawable.ic_delete,"Stop",stop).setOnlyAlertOnce(true)
+            startForeground(1,notice.build())
             gps.addTestProvider("gps",false,true,false,false,true,true,true,1,1)
             registered = true
             gps.setTestProviderEnabled("gps",true)
@@ -69,11 +80,19 @@ class Simulation : Service() {
         val speedKmh = spec.getDouble("speed").coerceIn(0.0,150.0)
         val repeat = spec.optBoolean("loop")
         require(!repeat || next.length > 0 && next.points.first() == next.points.last())
+        val raw = spec.optJSONArray("ends")
+        val ends = if (raw == null || raw.length() == 0) listOf(next.length)
+            else List(raw.length()) { i -> if(i == raw.length()-1) next.length else raw.getDouble(i).coerceIn(0.0,next.length) }
+        val waits = ends.indices.map { spec.optJSONArray("waits")?.optInt(it)?.coerceIn(0,21599) ?: 0 }
+        val limit = if(repeat) spec.optInt("limit").coerceIn(0,99) else 1
+        val journey = Journey(ends,waits,limit,spec.optInt("traffic"))
+        labels = ends.indices.map { spec.optJSONArray("labels")?.optString(it) ?: "Stop" }
+        trip = journey
         track = next
         speed = speedKmh
         loop = repeat
         meters = 0.0
-        laps = 0L
+
         position = next.points.first()
         last = SystemClock.elapsedRealtime()
     }
@@ -92,25 +111,32 @@ class Simulation : Service() {
     private fun tick() {
         try {
             val now = SystemClock.elapsedRealtime()
-            if (!paused && !editing) {
-                val step = track.advance(meters, (now - last) * speed / 3600, loop)
-                meters = step.meters
-                laps += step.laps
-            }
+            if (!held) trip.advance((now-last)/1000.0,speed)
+            meters = trip.meters
             last = now
             val (point,heading) = track.sample(meters)
             position = point
-            val moving = !paused && !editing && meters < track.length
+            val moving = !held && trip.velocity > 0 && !trip.done
+            val text = when {
+                trip.wait > 0 -> (if (held) "Paused · " else "") + labels[trip.segment].take(30) +
+                    " · " + android.text.format.DateUtils.formatElapsedTime(kotlin.math.ceil(trip.wait).toLong())
+                trip.done && loop -> "Laps complete · Holding at A"
+                else -> "Tap to view simulation"
+            }
+            if (text != previousText) {
+                previousText = text
+                runCatching { getSystemService(NotificationManager::class.java).notify(1,notice.setContentText(text).build()) }
+            }
             gps.setTestProviderLocation("gps",Location("gps").apply {
                 latitude = point.lat
                 longitude = point.lon
                 time = System.currentTimeMillis()
                 elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
                 accuracy = 4f
-                speed = if(moving) (this@Simulation.speed/3.6).toFloat() else 0f
+                speed = if(moving) trip.velocity.toFloat() else 0f
                 if(moving) bearing = heading
             })
-            handler.postDelayed(::tick,if(moving) 500L else 1000L)
+            handler.postDelayed(::tick,if(moving || trip.wait>0) 500L else 1000L)
         } catch(e: Exception) {
             error = "GPS stopped. Check mock location access."
             shutdown()
@@ -118,7 +144,10 @@ class Simulation : Service() {
     }
 
     fun status() = JSONObject().put("lat",position.lat).put("lon",position.lon)
-        .put("laps",laps).put("loop",loop).put("editing",editing)
+        .put("wait",kotlin.math.ceil(trip.wait).toInt()).put("waitTotal",trip.waits[trip.segment])
+        .put("label",labels[trip.segment]).put("done",trip.done).put("remainingWait",trip.remainingWait)
+        .put("actual",if(held) 0.0 else trip.velocity*3.6).put("signal",trip.inTraffic)
+        .put("laps",trip.lap-1).put("loop",loop).put("editing",editing)
         .put("meters",meters).put("length",track.length).put("paused",paused).put("speed",speed)
 
     fun shutdown() {
@@ -135,5 +164,3 @@ class Simulation : Service() {
         super.onDestroy()
     }
 }
-
-

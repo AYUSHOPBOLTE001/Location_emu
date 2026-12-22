@@ -3,22 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src https://photon.komoot.io https://nominatim.openstreetmap.org https://valhalla1.openstreetmap.de; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src https://routing.openstreetmap.de https://photon.komoot.io https://nominatim.openstreetmap.org https://valhalla1.openstreetmap.de; frame-src 'none'">
 <title>PinShift</title>
 <link rel="stylesheet" href="package/dist/leaflet.css">
 <link rel="stylesheet" href="app.css">
 <script defer src="package/dist/leaflet.js"></script>
 <script defer src="icons.js"></script>
 <script defer src="app.js"></script>
+<script defer src="timers.js"></script>
 </head>
 <body>
 <main>
  <header id="planner">
   <div class="line brand"><i data-icon="near_me"></i><strong>PinShift</strong><span class="grow"></span>
    <button id="cancelEdit" hidden>Cancel</button>
-   <button id="routes" hidden>Route</button>
-   <button id="places"><i data-icon="star"></i>Places</button>
-   <button id="setup" aria-label="Setup" data-icon="settings"></button>
+
+   <button id="places" aria-label="Saved places"><i data-icon="star_outline"></i></button>
+   <button id="setup" aria-label="Settings and appearance" data-icon="settings"></button>
   </div>
   <div class="inputs">
    <div class="grow" id="fields"></div>
@@ -38,9 +39,10 @@
  </div>
  <section id="panel">
   <div class="line" id="top">
-   <button id="fold" aria-expanded="true" class="grow"><i id="arrow"></i><span id="summary"></span></button>
-   <button id="liveRoute" hidden><i data-icon="route"></i>Route</button>
-   <button id="reset" aria-label="Clear pins" hidden>Reset</button>
+   <button id="fold" aria-expanded="true" class="grow"><i id="arrow"></i><span><span id="summary"></span><small id="breakdown" hidden></small></span></button>
+   <button id="routes" hidden>Route</button>
+   <button id="liveRoute" hidden><i data-icon="route"></i>Edit route</button>
+   <button id="reset" aria-label="Clear pins" data-icon="clear_all" hidden></button>
   </div>
   <div id="options">
    <div id="modes"></div>
@@ -48,6 +50,11 @@
   </div>
   <button id="start" class="primary" disabled><i data-icon="play_arrow"></i>Start simulation</button>
   <div id="live" hidden>
+   <div id="waitBox" hidden>
+    <small id="waitPlace"></small>
+    <div class="line"><strong id="countdown" class="grow"></strong><button id="skipWait">Skip wait</button></div>
+    <progress aria-label="Wait progress" id="waitProgress" max="1"></progress>
+   <div class="line" id="nextLine"><small class="grow">Next destination</small><b id="next"></b></div></div>
    <div id="progressBox">
     <div class="line"><strong class="grow" id="distance"></strong><span id="eta"></span></div>
     <progress id="progress" max="1" value="0" aria-label="Route progress"></progress>
@@ -68,6 +75,6 @@
   <input id="alias" placeholder="Home, Office, College…" required maxlength="60" autocomplete="off">
   <button class="primary"><i data-icon="star"></i>Save place</button>
  </form>
- <div id="list"></div>
+ <div id="list"></div><button id="doneRoute" hidden class="primary">View map</button>
 </dialog>
 </body></html>

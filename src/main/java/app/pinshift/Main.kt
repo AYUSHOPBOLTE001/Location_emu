@@ -42,7 +42,7 @@ class Main : Activity() {
         }
         web = WebView(this)
         val frame = android.widget.FrameLayout(this)
-        val dark = android.graphics.Color.rgb(15, 29, 35)
+        val dark = android.graphics.Color.rgb(21, 31, 48)
         frame.setBackgroundColor(dark)
         web.setBackgroundColor(dark)
         window.statusBarColor = dark
@@ -62,7 +62,7 @@ class Main : Activity() {
             domStorageEnabled = true
             allowFileAccess = false
             allowContentAccess = false
-            userAgentString += " PinShift/1.3 (app.pinshift)"
+            userAgentString += " PinShift/1.5 (app.pinshift)"
         }
         web.webViewClient = object: WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -75,7 +75,7 @@ class Main : Activity() {
                 val path = url.path!!.drop(1)
                 val mime = when(path) {
                     "index.html" -> "text/html"
-                    "icons.js", "app.js", "package/dist/leaflet.js" -> "application/javascript"
+                    "timers.js", "icons.js", "app.js", "package/dist/leaflet.js" -> "application/javascript"
                     "app.css", "package/dist/leaflet.css" -> "text/css"
                     else -> return WebResourceResponse("text/plain","UTF-8",null)
                 }
@@ -87,7 +87,29 @@ class Main : Activity() {
         web.loadUrl("https://appassets.androidplatform.net/index.html")
     }
 
+    override fun onConfigurationChanged(config: android.content.res.Configuration) {
+        super.onConfigurationChanged(config)
+        if (ready) web.evaluateJavascript("applyTheme()",null)
+    }
     inner class Controls {
+        @JavascriptInterface fun systemDark(): Boolean =
+            resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        @JavascriptInterface fun bars(light: Boolean) = runOnUiThread {
+            val color = if(light) android.graphics.Color.WHITE else android.graphics.Color.rgb(21,31,48)
+            (web.parent as? View)?.setBackgroundColor(color)
+            web.setBackgroundColor(color)
+            window.statusBarColor = color
+            window.navigationBarColor = color
+            if(Build.VERSION.SDK_INT >= 30) {
+                val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                window.insetsController?.setSystemBarsAppearance(if(light) mask else 0, mask)
+            } else {
+                window.decorView.systemUiVisibility = if(light)
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
+            }
+        }
         @JavascriptInterface fun locate() = runOnUiThread { fix.request() }
         @JavascriptInterface fun settings() = runOnUiThread {
             runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
@@ -132,6 +154,8 @@ class Main : Activity() {
                 web.evaluateJavascript("editFailed()",null)
             }
         }
+        @JavascriptInterface fun skipWait() = runOnUiThread { Simulation.active?.skipWait() }
+        @JavascriptInterface fun pulse() = runOnUiThread { web.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
         @JavascriptInterface fun stop() = runOnUiThread { Simulation.active?.shutdown() }
         @JavascriptInterface fun pause() = runOnUiThread { Simulation.active?.let { it.paused = !it.paused } }
         @JavascriptInterface fun speed(value: Double) = runOnUiThread { Simulation.active?.speed=value.coerceIn(1.0,150.0) }
@@ -150,7 +174,3 @@ class Main : Activity() {
     override fun onStop() { fix.cancel(); super.onStop() }
     override fun onDestroy() { Simulation.active?.finishEdit(); web.destroy(); super.onDestroy() }
 }
-
-
-
-
