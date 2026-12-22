@@ -8,10 +8,39 @@ Test a location on Android or play back a trip along real streets. Pick places b
 | --- | --- | --- |
 | ![Route preview in dark mode](docs/DarkRoute.png) | ![Route preview in light mode](docs/LightRoute.png) | ![Loop, traffic and wait controls](docs/PlaybackOptions.png) |
 
+## ✨ What stands out in PinShift?
+
+**Try a three-lap delivery run.** Give each stop its own unloading time, wait two minutes at B before returning and take a 30-second break at A between laps. Add simulated traffic to see how slowdowns affect the trip.
+
+- 🚦 **Traffic simulation** combines four intensity levels with local slowdowns and traffic lights. Turn it off for constant speed.
+- ⏱️ **Individual stop timers** work even on one-way trips. Swipe hours, minutes and seconds, pause a countdown or skip the remaining wait.
+- 🔁 **Counted laps and separate endpoint timers** control how often the trip repeats and how long it waits at each end.
+- 🛣️ **Per-leg route choices** let you change the road between two stops. Edit during playback from your current simulated position.
+- 📊 **Travel and waiting time** appear separately in the current lap estimate.
+
+### PinShift vs. other Android location emulators
+
+| Feature | PinShift 1.5 | [Fake GPS location by Lexa](https://play.google.com/store/apps/details?id=com.lexa.fakegps) | [GPS Joystick by The App Ninjas](https://play.google.com/store/apps/details?id=com.theappninjas.fakegpsjoystick) |
+| --- | --- | --- | --- |
+| Fixed location | ✅ Yes | Yes | Yes |
+| Route playback | Walk, Cycle and Drive | Not listed | Automatic walking |
+| Multi-stop routes | Up to 8 intermediate stops | Not listed | Multiple points |
+| Repetition | 1–99 laps or continuous within 6 hours | Not listed | Loop and reverse modes |
+| Separate waits at A and B | ✅ Between laps and before return | Not listed | Not listed |
+| Individual stop timers | ✅ Pause or skip each wait | Not listed | Not listed |
+| Driving traffic and signals | Clear, Light, Moderate, Heavy or Off | Not listed | Speed variation listed, signals not listed |
+| Alternative paths per leg | ✅ Where available | Not listed | Not listed |
+| Pause and resume | ✅ In app | Not listed | Joystick controls |
+| Saved locations | Starred places and 12 recent picks | Not listed | Favorites and folders |
+| GPX import and export | No | Not listed | Yes |
+| Tasker integration | No | Yes | Not listed |
+
+The linked Google Play descriptions are the sources for the other apps. **Not listed** means the developer description does not confirm that feature. This comparison covers advertised capabilities without hands-on testing of the other apps.
+
 <a id="install"></a>
 ## 📲 Install on Android 8.0 or newer
 
-1. **Get the APK.** Look under **Assets** in [GitHub Releases](https://github.com/AYUSHOPBOLTE001/Location_emu/releases) for `PinShift-v1.5.apk`. If there’s no APK attached, [build it from source](#build). The source ZIP can’t be installed directly.
+1. **Get the APK.** [Download PinShift-v1.5.apk](https://github.com/AYUSHOPBOLTE001/Location_emu/releases/download/v1.5/PinShift-v1.5.apk) (debug-signed) or [build it from source](#build). The source ZIP can’t be installed directly.
 2. **Install it.** Open the trusted APK in Files on your phone. If prompted, allow that app to install unknown apps, tap **Install**, then turn that permission back off.
 3. **Enable Developer options.** Open **Settings → About phone** and tap **Build number** seven times. Some phones list it under **Software information**.
 4. **Select PinShift.** Turn on device **Location**. In **Developer options → Select mock location app**, choose **PinShift**. You can also open Developer options from the gear in PinShift.
