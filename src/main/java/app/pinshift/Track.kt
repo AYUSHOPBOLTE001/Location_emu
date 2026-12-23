@@ -4,6 +4,7 @@ import kotlin.math.*
 
 data class Point(val lat: Double, val lon: Double) {
     init { require(lat in -90.0..90.0 && lon in -180.0..180.0) }
+    // Take the short way across the date line when longitude wraps at 180°.
     fun delta(b: Point) = (b.lon - lon + 540) % 360 - 180
     fun distance(b: Point): Double {
         val a = sin(Math.toRadians(b.lat-lat)/2).pow(2) +
@@ -24,6 +25,7 @@ class Track(val points: List<Point>) {
         if (!loop || length <= 0) return Step(min(length, next), 0)
         return Step(next % length, (next / length).toLong())
     }
+    // Interpolate by distance so densely spaced vertices do not slow playback.
     fun sample(meters: Double): Pair<Point,Float> {
         if (meters >= length) return points.last() to 0f
         var i = cumulative.binarySearch(meters.coerceAtLeast(0.0)).let { if(it<0) -it-1 else it+1 }

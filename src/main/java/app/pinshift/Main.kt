@@ -26,6 +26,7 @@ class Main : Activity() {
     }
     override fun onBackPressed() = navigateBack()
     private var ready = false
+    // The service owns playback. Suspending this UI refresh must never pause GPS.
     private val poll = object: Runnable {
         override fun run() {
             if(ready) {
@@ -66,7 +67,9 @@ class Main : Activity() {
         }
         web.webViewClient = object: WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                if(request.url.host == "www.openstreetmap.org") runCatching { startActivity(Intent(Intent.ACTION_VIEW,request.url)) }
+                // External pages must stay outside the WebView that exposes the Phone bridge.
+                if(request.url.host == "www.openstreetmap.org" ||
+                    request.url.toString() == "https://github.com/AYUSHOPBOLTE001/Location_emu") runCatching { startActivity(Intent(Intent.ACTION_VIEW,request.url)) }
                 return true
             }
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -92,6 +95,9 @@ class Main : Activity() {
         if (ready) web.evaluateJavascript("applyTheme()",null)
     }
     inner class Controls {
+        @JavascriptInterface fun version(): String =
+            packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+
         @JavascriptInterface fun systemDark(): Boolean =
             resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
                 android.content.res.Configuration.UI_MODE_NIGHT_YES

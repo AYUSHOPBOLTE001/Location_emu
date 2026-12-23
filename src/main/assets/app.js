@@ -3,6 +3,7 @@ async function getJSON(url,timeout=15000){
  if(!res.ok)throw Error(res.status)
  return res.json()
 }
+// GeoJSON puts longitude first. Normalize both formats to Leaflet latitude-longitude pairs.
 function decode(shape){
  if(typeof shape!=='string')return shape.coordinates.map(([x,y])=>[y,x])
  let n=0,x=0,y=0,out=[]
@@ -329,6 +330,7 @@ async function requestRoutes(stops){
   })
 }
 function planRoute(){
+  // Ignore late responses for earlier pins by checking the generation after each request.
   retry=false
   const id=++generation
   clearTimeout(routing)
@@ -688,7 +690,15 @@ $('setup').onclick=()=>{
   list.append(element('p','Turn on Location. Select Fixed for one pin, or a travel mode to set A and B. Tap a field to search or tap the map. Drag a pin to adjust it.'))
   list.append(element('p','Tap the crosshair to center on your device before starting. Tap the blue dot to use that position. Only this feature needs location access.'))
   list.append(element('p','Stop GPS in PinShift or the notification to end playback. Use Route to choose paths, add stops or loop via A. Without looping, GPS holds at B. Sessions end after six hours.'))
-  list.append(element('small','Map data © OpenStreetMap contributors · Leaflet · Photon · Nominatim · Valhalla'))
+  const about=element('section','','about')
+  about.setAttribute('aria-label','About PinShift')
+  const project=element('a','View project on GitHub')
+  project.href='https://github.com/AYUSHOPBOLTE001/Location_emu'
+  about.append(element('h3','About PinShift'),
+    element('strong','PinShift '+(phone.version?.()||'')),
+    element('p','Developed by Ayush Singh'),project,
+    element('small','Map data © OpenStreetMap contributors · Leaflet · Photon · Nominatim · Valhalla · OSRM · Material icons'))
+  list.append(about)
 }
 // The service holds the current fix while the replacement is being planned.
 // Cancel leaves the running track, its elapsed distance and pause state intact.

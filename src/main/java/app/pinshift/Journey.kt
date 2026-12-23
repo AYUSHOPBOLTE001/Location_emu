@@ -38,6 +38,7 @@ class Journey(val ends: List<Double>, val waits: List<Int>, val limit: Int,
                 if (wait <= 1e-8) skip()
                 continue
             }
+            // Split delayed callbacks into steps so braking can respond within the interval.
             val dt = min(time,0.25)
             time -= dt
             val desired = kmh / 3.6
@@ -54,6 +55,7 @@ class Journey(val ends: List<Double>, val waits: List<Int>, val limit: Int,
                     }
                 }
                 phase -= dt
+                // v² = 2ad gives the approach speed for braking at 2.5 m/s².
                 val target = min(min(desired,cap)*factor, sqrt(max(0.0,5.0*(ends[segment]-meters))))
                 velocity += (target-velocity).coerceIn(-3.2*dt,2.2*dt)
             }

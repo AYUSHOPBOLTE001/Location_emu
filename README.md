@@ -1,4 +1,6 @@
-# 📍 PinShift 1.5
+# 📍 PinShift
+
+Developed by [Ayush Singh](https://github.com/AYUSHOPBOLTE001) · [Report a bug](https://github.com/AYUSHOPBOLTE001/Location_emu/issues) · [Contribute](CONTRIBUTING.md)
 
 Test a location on Android or play back a trip along real streets. Pick places by name or drop pins on the map. **No ads, account, root access or personal API key required.**
 
@@ -7,6 +9,8 @@ Test a location on Android or play back a trip along real streets. Pick places b
 | Cobalt Dark | Cobalt Light | Playback options |
 | --- | --- | --- |
 | ![Route preview in dark mode](docs/DarkRoute.png) | ![Route preview in light mode](docs/LightRoute.png) | ![Loop, traffic and wait controls](docs/PlaybackOptions.png) |
+
+The **1.5.1** source adds **Settings → About PinShift** with developer credits and a GitHub link. The downloadable 1.5 APK predates this change.
 
 ## ✨ What stands out in PinShift?
 

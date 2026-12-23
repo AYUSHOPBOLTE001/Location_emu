@@ -24,6 +24,7 @@ class Simulation : Service() {
     private lateinit var notice: Notification.Builder
     private var previousText = ""
     private var labels = emptyList<String>()
+    // Editing freezes movement independently so Cancel preserves a manual pause.
     private val held get() = paused || editing
     fun skipWait() {
         if (trip.wait > 0) {
@@ -110,6 +111,7 @@ class Simulation : Service() {
 
     private fun tick() {
         try {
+            // Measure elapsed time because callbacks can be delayed and wall clocks can change.
             val now = SystemClock.elapsedRealtime()
             if (!held) trip.advance((now-last)/1000.0,speed)
             meters = trip.meters

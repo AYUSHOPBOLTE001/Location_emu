@@ -20,3 +20,23 @@ ctx.running=true
 ctx.editFromHere({done:true,meters:2000,length:2000,lat:1,lon:1})
 assert.equal(ctx.points[1],null)
 console.log('PASS: hidden wait, ETA, route preservation, completed loop')
+
+// Exercise the same settings handler as the WebView with a stub Android bridge.
+{
+  const setup = {}
+  function node() {
+    return {dataset:{}, children:[], setAttribute(){}, append(...items){this.children.push(...items)}}
+  }
+  const list = node()
+  const handler = source.match(/\$\('setup'\)\.onclick=\(\)=>\{[^]*?\n\}/)[0]
+  vm.runInNewContext(fn('element')+'\n'+handler, {
+    $:()=>setup, list, document:{createElement:node}, phone:{version:()=> '9.8.7'},
+    showSheet(){}, item(){}, applyTheme(){}
+  })
+  setup.onclick()
+  const about = list.children.find(el=>el.className==='about')
+  assert.ok(about.children.some(el=>el.textContent==='PinShift 9.8.7'))
+  assert.ok(about.children.some(el=>el.textContent==='Developed by Ayush Singh'))
+  assert.ok(about.children.some(el=>el.href==='https://github.com/AYUSHOPBOLTE001/Location_emu'))
+  console.log('PASS: About version, developer and repository')
+}
